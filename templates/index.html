@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmolAgent Text2SQL</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            margin-bottom: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+        }
+        textarea:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .result-section {
+            margin-top: 30px;
+        }
+        .result-box {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+        }
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f4fd;
+            border-radius: 6px;
+        }
+        .examples h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .example-item {
+            margin: 5px 0;
+            cursor: pointer;
+            color: #3498db;
+            text-decoration: underline;
+        }
+        .example-item:hover {
+            color: #2980b9;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            color: #666;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 SmolAgent Text2SQL</h1>
+        
+        <div class="input-section">
+            <label for="query">输入自然语言查询:</label>
+            <textarea id="query" placeholder="例如: 查找年龄大于25的用户"></textarea>
+        </div>
+        
+        <button onclick="convertToSQL()">转换为SQL</button>
+        <div class="loading" id="loading">正在处理...</div>
+        
+        <div class="result-section">
+            <h3>生成的SQL:</h3>
+            <div class="result-box" id="sql-result">-- 结果将显示在这里</div>
+            
+            <h3>解释:</h3>
+            <div class="result-box" id="explanation-result">-- 解释将显示在这里</div>
+        </div>
+        
+        <div class="examples">
+            <h3>示例查询:</h3>
+            <div class="example-item" onclick="useExample('查找所有用户')">查找所有用户</div>
+            <div class="example-item" onclick="useExample('获取年龄大于25的用户')">获取年龄大于25的用户</div>
+            <div class="example-item" onclick="useExample('统计订单总数')">统计订单总数</div>
+            <div class="example-item" onclick="useExample('计算产品平均价格')">计算产品平均价格</div>
+            <div class="example-item" onclick="useExample('显示名为John的用户')">显示名为John的用户</div>
+        </div>
+    </div>
+
+    <script>
+        async function convertToSQL() {
+            const query = document.getElementById('query').value.trim();
+            if (!query) {
+                alert('请输入查询内容');
+                return;
+            }
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('sql-result').textContent = '-- 处理中...';
+            document.getElementById('explanation-result').textContent = '-- 处理中...';
+            
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('sql-result').textContent = result.sql;
+                    document.getElementById('explanation-result').textContent = result.explanation;
+                } else {
+                    document.getElementById('sql-result').textContent = `-- 错误: ${result.error}`;
+                    document.getElementById('explanation-result').textContent = '-- 转换失败';
+                }
+            } catch (error) {
+                document.getElementById('sql-result').textContent = `-- 网络错误: ${error.message}`;
+                document.getElementById('explanation-result').textContent = '-- 请检查服务是否运行';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        function useExample(example) {
+            document.getElementById('query').value = example;
+        }
+        
+        // 支持回车键提交
+        document.getElementById('query').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                convertToSQL();
+            }
+        });
+    </script>
+</body>
+</html>
